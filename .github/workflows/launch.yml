@@ -1,0 +1,51 @@
+name: Get Oracle A1 VM
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # a new run every 6 hours; each run retries for ~5h50m
+  workflow_dispatch: {}
+
+concurrency:
+  group: launch-a1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install oci==2.193.0
+      - name: Write Oracle config from secrets
+        env:
+          OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
+          OCI_KEY: ${{ secrets.OCI_KEY }}
+          SSH_PUB: ${{ secrets.SSH_PUB }}
+        run: |
+          mkdir -p ~/.oci ~/.ssh
+          printf '%s\n' "$OCI_KEY" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
+          printf '%s\n' "$OCI_CONFIG" | grep -v '^key_file' > ~/.oci/config
+          echo "key_file=$HOME/.oci/oci_api_key.pem" >> ~/.oci/config
+          chmod 600 ~/.oci/config
+          printf '%s\n' "$SSH_PUB" > ~/.ssh/trimly_oracle.pub
+      - name: Keep asking Oracle for the VM
+        env:
+          MAX_RUN_SECONDS: "21000"
+        run: python -u launch-a1.py
+      - name: Announce success
+        if: success() && hashFiles('launch-a1.result.txt') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat launch-a1.result.txt >> "$GITHUB_STEP_SUMMARY"
+          if ! gh issue list --state all --search "VM is ready" --json number -q '.[0].number' | grep -q .; then
+            gh issue create --title "VM is ready" --body "$(cat launch-a1.result.txt)"
+          fi
