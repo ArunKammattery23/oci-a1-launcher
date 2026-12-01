@@ -2,7 +2,7 @@ name: Get Oracle A1 VM
 
 on:
   schedule:
-    - cron: "0 */6 * * *"   # a new run every 6 hours; each run retries for ~5h50m
+    - cron: "*/30 * * * *"   # checked every 30 min; if a run is already going, the next one waits its turn
   workflow_dispatch: {}
 
 concurrency:
