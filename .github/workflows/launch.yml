@@ -40,7 +40,7 @@ jobs:
       - name: Keep asking Oracle for the VM
         env:
           MAX_RUN_SECONDS: "21000"
-          RETRY_SECONDS: "60"
+          RETRY_SECONDS: "90"
         run: python -u launch-a1.py
       - name: Announce success
         if: success() && hashFiles('launch-a1.result.txt') != ''
