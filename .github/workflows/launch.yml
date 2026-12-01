@@ -12,6 +12,7 @@ concurrency:
 permissions:
   contents: read
   issues: write
+  actions: write   # lets a run start the next run
 
 jobs:
   launch:
@@ -49,3 +50,11 @@ jobs:
           if ! gh issue list --state all --search "VM is ready" --json number -q '.[0].number' | grep -q .; then
             gh issue create --title "VM is ready" --body "$(cat launch-a1.result.txt)"
           fi
+      - name: Start the next run (no VM yet)
+        if: always() && hashFiles('launch-a1.result.txt') == '' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ job.status == 'failure' }}
+        run: |
+          if [ "$FAILED" = "true" ]; then sleep 600; fi   # avoid a fast loop if something is broken
+          gh workflow run launch.yml -R "$GITHUB_REPOSITORY" --ref main
