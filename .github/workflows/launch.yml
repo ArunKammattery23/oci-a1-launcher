@@ -41,8 +41,8 @@ jobs:
         env:
           MAX_RUN_SECONDS: "21000"
           RETRY_SECONDS: "90"
-          VM_OCPUS: "2"
-          VM_MEMORY_GB: "12"
+          VM_OCPUS: "1"
+          VM_MEMORY_GB: "6"
         run: python -u launch-a1.py
       - name: Announce success
         if: success() && hashFiles('launch-a1.result.txt') != ''
