@@ -53,6 +53,7 @@ jobs:
           if ! gh issue list --state all --search "VM is ready" --json number -q '.[0].number' | grep -q .; then
             gh issue create --title "VM is ready" --body "$(cat launch-a1.result.txt)"
           fi
+          gh workflow run resize.yml -R "$GITHUB_REPOSITORY" --ref main   # grow to 2/12, then 4/24
       - name: Start the next run (no VM yet)
         if: always() && hashFiles('launch-a1.result.txt') == '' && !cancelled()
         env:

@@ -1,0 +1,67 @@
+name: Grow Oracle A1 VM
+
+# Started automatically by "Get Oracle A1 VM" once the VM exists.
+# Grows it to 2 OCPU / 12 GB, then 4 OCPU / 24 GB. Each run retries for ~5h50m and starts the next.
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: resize-a1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+jobs:
+  resize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install oci==2.193.0
+      - name: Write Oracle config from secrets
+        env:
+          OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
+          OCI_KEY: ${{ secrets.OCI_KEY }}
+        run: |
+          mkdir -p ~/.oci
+          printf '%s\n' "$OCI_KEY" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
+          printf '%s\n' "$OCI_CONFIG" | grep -v '^key_file' > ~/.oci/config
+          echo "key_file=$HOME/.oci/oci_api_key.pem" >> ~/.oci/config
+          chmod 600 ~/.oci/config
+      - name: Keep asking Oracle to grow the VM
+        id: resize
+        env:
+          MAX_RUN_SECONDS: "21000"
+          RETRY_SECONDS: "90"
+        run: |
+          set +e
+          python -u resize-a1.py
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ $code -eq 0 ] || [ $code -eq 3 ]
+      - name: Announce each finished step
+        if: always() && hashFiles('resize-a1.result.txt') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while read -r line; do
+            title=$(echo "$line" | grep -o 'resized to [0-9]* OCPU / [0-9]* GB')
+            if ! gh issue list --state all --search "VM $title in:title" --json number -q '.[0].number' | grep -q .; then
+              gh issue create --title "VM $title" --body "$line"
+            fi
+          done < resize-a1.result.txt
+      - name: Start the next run (not at 4 OCPU / 24 GB yet)
+        if: always() && !cancelled() && steps.resize.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.resize.outputs.code != '3' }}
+        run: |
+          if [ "$FAILED" = "true" ]; then sleep 600; fi
+          gh workflow run resize.yml -R "$GITHUB_REPOSITORY" --ref main
