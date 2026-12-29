@@ -1,7 +1,7 @@
 """
 Keeps asking Oracle Cloud for an Always Free Ampere A1 VM until capacity is available.
 
-Uses ~/.oci/config (API key). Max free size: 4 OCPU / 24 GB RAM / 200 GB boot disk.
+Uses ~/.oci/config (API key). Max free size: 2 OCPU / 12 GB RAM / 200 GB boot disk.
 Run:  python deploy/oracle/launch-a1.py
 Stops by itself once the VM exists (or if one with the same name already exists).
 """
@@ -13,8 +13,8 @@ from pathlib import Path
 import oci
 
 NAME = os.environ.get("VM_NAME", "AK23")
-OCPUS = float(os.environ.get("VM_OCPUS", "4"))
-MEMORY_GB = float(os.environ.get("VM_MEMORY_GB", "24"))
+OCPUS = float(os.environ.get("VM_OCPUS", "2"))
+MEMORY_GB = float(os.environ.get("VM_MEMORY_GB", "12"))
 BOOT_GB = int(os.environ.get("VM_BOOT_GB", "200"))
 SUBNET_NAME = os.environ.get("VM_SUBNET", "public subnet-apps-vcn")
 SSH_PUB = Path(os.environ.get("VM_SSH_PUB", Path.home() / ".ssh" / "trimly_oracle.pub")).read_text().strip()

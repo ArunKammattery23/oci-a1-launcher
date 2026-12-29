@@ -1,5 +1,5 @@
 """
-Grows the Always Free A1 VM step by step: first to 2 OCPU / 12 GB, then to 4 OCPU / 24 GB.
+Grows the Always Free A1 VM to 2 OCPU / 12 GB, the most Oracle gives for free.
 Keeps asking Oracle until each step has capacity. Each successful resize reboots the VM once
 (IP, disk and data stay the same).
 
@@ -14,7 +14,7 @@ from pathlib import Path
 import oci
 
 NAME = os.environ.get("VM_NAME", "AK23")
-STEPS = [(2, 12), (4, 24)]  # (OCPU, GB) in order
+STEPS = [(2, 12)]  # (OCPU, GB) in order; anything above 2 / 12 in total is charged on Pay As You Go
 WAIT_SECONDS = int(os.environ.get("RETRY_SECONDS", "90"))
 MAX_RUN = int(os.environ.get("MAX_RUN_SECONDS", "0"))
 RESULT_FILE = Path(__file__).with_name("resize-a1.result.txt")
@@ -90,4 +90,4 @@ for ocpus, mem in STEPS:
             log(f"Attempt {attempt}: {type(e).__name__} (no answer from Oracle), retrying in {wait}s")
         time.sleep(wait)
 
-log(f"VM {NAME} is at the biggest free size (4 OCPU / 24 GB). Done.")
+log(f"VM {NAME} is at the biggest free size (2 OCPU / 12 GB). Done.")

@@ -1,7 +1,7 @@
 name: Grow Oracle A1 VM
 
 # Started automatically by "Get Oracle A1 VM" once the VM exists.
-# Grows it to 2 OCPU / 12 GB, then 4 OCPU / 24 GB. Each run retries for ~5h50m and starts the next.
+# Grows it to 2 OCPU / 12 GB, the Always Free limit. Each run retries for ~5h50m and starts the next.
 on:
   workflow_dispatch: {}
 
@@ -57,7 +57,7 @@ jobs:
               gh issue create --title "VM $title" --body "$line"
             fi
           done < resize-a1.result.txt
-      - name: Start the next run (not at 4 OCPU / 24 GB yet)
+      - name: Start the next run (not at 2 OCPU / 12 GB yet)
         if: always() && !cancelled() && steps.resize.outputs.code != '0'
         env:
           GH_TOKEN: ${{ github.token }}
